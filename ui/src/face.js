@@ -3,8 +3,8 @@ const INK = '#4b2433';
 
 // Anime face painted on a canvas that wraps the front of the head.
 export function makeFace(E) {
-  const c = document.createElement('canvas'); c.width = c.height = 1024;
-  const g = c.getContext('2d'), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const c = document.createElement('canvas'); c.width = c.height = 512; // drawn in 1024 units; she is small on screen
+  const g = c.getContext('2d'), tex = new THREE.CanvasTexture(c); g.scale(.5, .5); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   let last = '';
   const path = f => { g.beginPath(); f(); };
   const line = (w, f, color = INK) => { g.strokeStyle = color; g.lineWidth = w; path(f); g.stroke(); };
