@@ -63,8 +63,9 @@ if (tauri) {
 
 let prev = performance.now();
 renderer.setAnimationLoop(now => {
-  // She is on screen all day, so the frame rate is capped and drops further while she sleeps.
-  if (!figure || now - prev < (s.mood === 'sleep' ? 80 : 30)) return; const dt = Math.min((now - prev) / 1000, .1); prev = now;
+  // She is on screen all day, so she only gets the full 30 fps while talking or being played with.
+  const lively = s.drag > 0 || s.poke > 0 || s.squeeze >= 0 || !$('#bubble').hidden || voice.level() > 0;
+  if (!figure || now - prev < (lively ? 30 : s.mood === 'sleep' ? 115 : 62)) return; const dt = Math.min((now - prev) / 1000, .1); prev = now;
   if (now - kickAt > 90) { kick.x *= .5; kick.y *= .5; } s.poke -= dt; s.drag -= dt; if (s.squeeze >= 0) { s.squeeze += dt / 4; if (s.squeeze > 1.6) s.squeeze = -1; }
   const d = s.data, name = s.squeeze >= .68 ? 'done' : s.squeeze >= 0 ? 'compact' : s.drag > 0 ? 'drag' : s.poke > 0 ? 'poke' : s.demo || moodFor(d);
   if (name !== s.mood) { s.mood = name; if (name === 'drag') speak(name); else if (name !== 'poke' && name !== s.said) { s.said = name; speak(name); } }

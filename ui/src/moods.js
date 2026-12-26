@@ -11,4 +11,5 @@ export const MOODS = {
   drag: { eyes: 'wide', mouth: 'o', cheer: true, blush: .6, ears: .1 },
 };
 export const byPct = p => p < 30 ? 'fresh' : p < 65 ? 'work' : p < 85 ? 'busy' : 'full';
-export const moodFor = d => !d ? 'sleep' : d.alert ? 'alert' : d.main ? byPct(d.main.pct) : 'sleep';
+// A nearly full jar matters more than a failed sync.
+export const moodFor = d => { const mood = d?.main ? byPct(d.main.pct) : 'sleep'; return d?.alert && mood !== 'full' ? 'alert' : mood; };
