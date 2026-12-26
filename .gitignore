@@ -1,0 +1,8 @@
+node_modules/
+ui/dist/
+voices/out/
+src-tauri/target/
+src-tauri/gen/
+.omc/
+concept/
+.DS_Store

@@ -1,0 +1,44 @@
+# Renders the voice clips with VoxCPM2 on hosted runners. Run it by hand after editing ui/src/lines.json,
+# then unpack the clips into ui/voices/.
+name: voices
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  design:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      matrix:
+        character: [memo, luna, koko]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/voxcpm
+      - run: python voices/generate.py ${{ matrix.character }} --langs ""
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anchor-${{ matrix.character }}
+          path: voices/out
+  render:
+    needs: design
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        character: [memo, luna, koko]
+        lang: [th, en, ja]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/voxcpm
+      - uses: actions/download-artifact@v4
+        with:
+          name: anchor-${{ matrix.character }}
+          path: voices/out
+      - run: python voices/generate.py ${{ matrix.character }} --langs ${{ matrix.lang }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: voices-${{ matrix.character }}-${{ matrix.lang }}
+          path: voices/out
