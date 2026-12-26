@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+import torch
 from faster_whisper import WhisperModel
 from voxcpm import VoxCPM
 
@@ -69,7 +70,8 @@ def main():
     def render(text, target, script, lang, tries, **kw):
         best = (-1.0, "", None)
         for seed in range(7, 7 + tries):
-            wav = trim(tts.generate(text=text, cfg_value=2.0, inference_timesteps=10, seed=seed, **kw), rate)
+            torch.manual_seed(seed)
+            wav = trim(tts.generate(text=text, cfg_value=2.0, inference_timesteps=10, **kw), rate)
             sf.write(target, wav, rate)
             match, heard = score(target, script, lang)
             # A clip far longer than its script means the model rambled on.
