@@ -3,42 +3,30 @@
 name: voices
 on:
   workflow_dispatch:
+    inputs:
+      character: { type: choice, options: [all, memo, luna, koko], default: all }
+      only: { description: "Clips to render, such as th-poke-1,ja-work-0 (empty: all)", default: "" }
 permissions:
   contents: read
 jobs:
-  design:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      matrix:
-        character: [memo, luna, koko]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/voxcpm
-      - run: python voices/generate.py ${{ matrix.character }} --langs ""
-      - uses: actions/upload-artifact@v4
-        with:
-          name: anchor-${{ matrix.character }}
-          path: voices/out
   render:
-    needs: design
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
-        character: [memo, luna, koko]
-        lang: [th, en, ja]
+        character: ${{ fromJSON(inputs.character == 'all' && '["memo","luna","koko"]' || format('["{0}"]', inputs.character)) }}
+        lang: ${{ fromJSON(inputs.only == '' && '["th","en","ja"]' || '["th,en,ja"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/voxcpm
-      - uses: actions/download-artifact@v4
-        with:
-          name: anchor-${{ matrix.character }}
-          path: voices/out
-      - run: python voices/generate.py ${{ matrix.character }} --langs ${{ matrix.lang }}
+      - run: python voices/generate.py "$CHARACTER" --langs "$LANGS" --only "$ONLY"
+        env:
+          CHARACTER: ${{ matrix.character }}
+          LANGS: ${{ matrix.lang }}
+          ONLY: ${{ inputs.only }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: voices-${{ matrix.character }}-${{ matrix.lang }}
+          name: voices-${{ matrix.character }}-${{ strategy.job-index }}
           path: voices/out

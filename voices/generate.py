@@ -52,12 +52,18 @@ def trim(wav, rate):
 def main():
     args = argparse.ArgumentParser()
     args.add_argument("character", choices=VOICE)
-    args.add_argument("--langs", default="th,en,ja", help="empty: only design the voice")
+    args.add_argument("--langs", default="th,en,ja")
+    args.add_argument("--only", default="", help="clip names to render, such as th-poke-1,ja-work-0 (default: all)")
     args.add_argument("--tries", type=int, default=3)
     a = args.parse_args()
     who, out = a.character, ROOT / "voices/out" / a.character
     out.mkdir(parents=True, exist_ok=True)
     lines = json.loads((ROOT / "ui/src/lines.json").read_text())[who]
+    only = set(filter(None, a.only.split(",")))
+    jobs = [(f"{lang}-{mood}-{i}", lang, mood, text) for lang in a.langs.split(",") for mood, texts in lines[lang].items() for i, text in enumerate(texts)]
+    jobs = [j for j in jobs if not only or j[0] in only]
+    if not jobs:
+        return print("nothing to render")
 
     tts = VoxCPM.from_pretrained("openbmb/VoxCPM2", load_denoiser=False, optimize=False)
     rate = tts.tts_model.sample_rate
@@ -84,23 +90,22 @@ def main():
         sf.write(target, best[2], rate)
         return best
 
-    anchor = out / "anchor.wav"
+    # Kept in the repository, so lines added later still sound like the same character.
+    anchor = ROOT / "voices/anchors" / f"{who}.wav"
+    anchor.parent.mkdir(exist_ok=True)
     if not anchor.exists():
         match, heard, _ = render(f"({VOICE[who]}){ANCHOR[who]}", anchor, ANCHOR[who], "en", 4)
         print(f"anchor {match:.2f} {heard!r}", flush=True)
 
     report = []
-    for lang in filter(None, a.langs.split(",")):
-        for mood, texts in lines[lang].items():
-            for i, text in enumerate(texts):
-                began, name = time.time(), f"{lang}-{mood}-{i}"
-                wav = out / f"{name}.wav"
-                match, heard, clip = render(f"({STYLE[mood]}){text}", wav, text, lang, a.tries, reference_wav_path=str(anchor))
-                subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", wav, "-ac", "1", "-ar", "32000", "-c:a", "aac", "-b:a", "48k", "-movflags", "+faststart", out / f"{name}.m4a"], check=True)
-                wav.unlink()
-                report.append({"clip": name, "match": round(match, 2), "seconds": round(len(clip) / rate, 2), "script": text, "heard": heard})
-                print(f"{name} {match:.2f} {time.time() - began:.0f}s {heard!r}", flush=True)
-                (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
+    for name, lang, mood, text in jobs:
+        began, wav = time.time(), out / f"{name}.wav"
+        match, heard, clip = render(f"({STYLE[mood]}){text}", wav, text, lang, a.tries, reference_wav_path=str(anchor))
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", wav, "-ac", "1", "-ar", "32000", "-c:a", "aac", "-b:a", "48k", "-movflags", "+faststart", out / f"{name}.m4a"], check=True)
+        wav.unlink()
+        report.append({"clip": name, "match": round(match, 2), "seconds": round(len(clip) / rate, 2), "script": text, "heard": heard})
+        print(f"{name} {match:.2f} {time.time() - began:.0f}s {heard!r}", flush=True)
+        (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
 
 
 main()

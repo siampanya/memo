@@ -35,8 +35,6 @@ Speech bubbles, menus, and voices come in **English, Thai, and Japanese**. Each 
 
 The voices are **AI-generated** with [VoxCPM2](https://github.com/OpenBMB/VoxCPM) (Apache-2.0). Each voice was designed from a text description, so no real person's voice was cloned. The clips are rendered ahead of time and shipped with the app, so nothing heavy runs on your machine. The mouth moves with the loudness of the clip.
 
-> The first set of clips is still being rendered, so the current build is silent.
-
 ## Using it
 
 - **Click** her to poke, **drag** to move. She remembers where you left her.
@@ -86,7 +84,7 @@ Built and tested on macOS (Apple silicon). The code avoids macOS-only features w
 | `src-tauri/src/main.rs` | The floating window, menus, and settings |
 | `voices/generate.py` | Renders the voice clips with VoxCPM2 |
 
-To change what they say, edit `lines.json`, run the **voices** workflow on GitHub Actions, and unpack its artifacts into `ui/voices/`.
+To change what they say, edit `lines.json`, run the **voices** workflow on GitHub Actions, and unpack its artifacts into `ui/voices/`. Give the workflow a clip name such as `th-poke-1` to render only that one.
 
 ## License
 
