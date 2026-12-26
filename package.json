@@ -1,0 +1,13 @@
+{
+  "name": "memo",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "ui": "node ui/build.mjs",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "test": "cargo test --manifest-path src-tauri/Cargo.toml"
+  },
+  "devDependencies": { "@tauri-apps/cli": "^2", "esbuild": "0.28.2", "three": "0.188.0" }
+}
